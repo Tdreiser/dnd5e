@@ -282,7 +282,9 @@
   }
 
   function validAvatar(v) {
-    if (v.length > 4096) return false;
+    // Встроенный data URL аватара занимает большую часть JSON-файла.
+    // Лимит 6 МиБ позволяет импортировать крупные портреты, сохраняя защиту от чрезмерных данных.
+    if (v.length > 6 * 1024 * 1024) return false;
     if (/^https:\/\/.+/i.test(v)) return true;
     if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(v)) return true;
     if (/^\/?art\/[\w\-.]+\.(svg|png|jpe?g|webp)$/i.test(v)) return true;
