@@ -40,6 +40,38 @@
     return readFile(file).then((text) => parseAndValidateText(text));
   }
 
+  // Уменьшает встроенные изображения перед сохранением в localStorage.
+  // Большие PNG часто превышают квоту браузерного хранилища даже при успешной проверке JSON.
+  function optimizeAvatar(doc) {
+    if (!doc || typeof doc.avatar !== "string" || !doc.avatar.startsWith("data:image/")) return Promise.resolve(doc);
+    if (doc.avatar.length < 256 * 1024) return Promise.resolve(doc);
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxSide = 1200;
+          const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || img.width, img.naturalHeight || img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round((img.naturalWidth || img.width) * scale));
+          canvas.height = Math.max(1, Math.round((img.naturalHeight || img.height) * scale));
+          const ctx = canvas.getContext("2d");
+          if (!ctx) return resolve(doc);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          let compact = canvas.toDataURL("image/webp", 0.82);
+          if (!compact.startsWith("data:image/webp,")) compact = canvas.toDataURL("image/jpeg", 0.82);
+          if (compact.length < doc.avatar.length) doc.avatar = compact;
+        } catch (e) {
+          // Если браузер не смог перекодировать изображение, оставляем исходный аватар.
+        }
+        resolve(doc);
+      };
+      img.onerror = () => resolve(doc);
+      img.src = doc.avatar;
+    });
+  }
+
   function parseAndValidateText(text) {
     const result = schema.parseAndValidate(text);
     // Доп. проверка: не пытается ли файл быть списком персонажей (бэкап).
@@ -128,7 +160,7 @@
   }
 
   Codex.importexport = {
-    MAX_FILE_BYTES, readFile, parseFile, parseAndValidateText, extractDocuments,
+    MAX_FILE_BYTES, readFile, parseFile, parseAndValidateText, extractDocuments, optimizeAvatar,
     exportTemplate, exportCharacter, exportBackup, download, formatReport, safeName,
   };
 })();
