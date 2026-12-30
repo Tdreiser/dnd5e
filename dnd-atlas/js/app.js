@@ -225,7 +225,7 @@
 
     m.foot.querySelector("#btn-check").addEventListener("click", check);
 
-    m.foot.querySelector("#btn-import").addEventListener("click", () => {
+    m.foot.querySelector("#btn-import").addEventListener("click", async () => {
       const text = textArea.value.trim();
       if (!text) { ui.toast("Нечего импортировать — вставьте JSON или выберите файл", "error"); return; }
       const ex = Codex.importexport.extractDocuments(text);
@@ -236,6 +236,10 @@
         showReport(false, results.flatMap((r) => r.errors), results.flatMap((r) => r.warnings));
         ui.toast(`Отказано в импорте: ошибок ${bad.length}`, "error");
         return;
+      }
+      // Сжимаем крупные встроенные портреты до записи карточек в localStorage.
+      for (const r of results) {
+        if (r.document) await Codex.importexport.optimizeAvatar(r.document);
       }
       let imported = 0;
       let lastId = null;
