@@ -8,7 +8,8 @@
   const schema = Codex.schema;
   const state = Codex.state;
 
-  const MAX_FILE_BYTES = 3 * 1024 * 1024; // 3 МБ
+  // JSON может содержать встроенный data URL портрета; допускаем файлы до 8 МиБ.
+  const MAX_FILE_BYTES = 8 * 1024 * 1024; // 8 МБ
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
