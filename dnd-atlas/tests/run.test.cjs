@@ -24,6 +24,17 @@ function doc(over) {
   return Object.assign(schema.emptyTemplate(), over || {});
 }
 
+// --- Лимиты JSON-импорта -------------------------------------------------
+test("встроенный аватар больше 4096 символов проходит проверку схемы", () => {
+  const character = doc({ avatar: "data:image/jpeg;base64," + "A".repeat(5000) });
+  const result = schema.validate(character);
+  assert.equal(result.ok, true, JSON.stringify(result.errors));
+});
+
+test("лимит размера JSON-файла — 8 МиБ", () => {
+  assert.equal(io.MAX_FILE_BYTES, 8 * 1024 * 1024);
+});
+
 // --- Правила D&D 5e -------------------------------------------------------
 test("бонус мастерства по уровням", () => {
   for (const [lvl, pb] of [[1, 2], [4, 2], [5, 3], [8, 3], [9, 4], [12, 4], [13, 5], [16, 5], [17, 6], [20, 6]]) {
